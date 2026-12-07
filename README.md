@@ -6,7 +6,7 @@ CS 594: Vector Databases, Fall 2026, UIC (Prof. A. Asudeh)
 
 ## 1. Team
 
-**Dhwani Chande** (solo project)
+**Dhwani Auvnish Chande**
 
 Responsibilities:
 
@@ -68,7 +68,7 @@ For each image, I joined all of its Q&As into one text document. That document i
 ## 4. System architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Indexing [Indexing, runs once]
         A[PathVQA parquet files] --> B[01 prepare data<br/>group Q&As per image<br/>near-dup check]
         B --> C[02 embed images<br/>PLIP and CLIP]

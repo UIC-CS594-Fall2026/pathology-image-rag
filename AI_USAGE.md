@@ -1,7 +1,7 @@
 # AI Usage Disclosure
 
 **Course:** CS 594 – Vector Databases, Fall 2026  
-**Author:** Dhwani Chande  
+**Author:** Dhwani Auvnish Chande  
 **Tool Used:** ChatGPT (OpenAI)
 
 ## Understanding Concepts
