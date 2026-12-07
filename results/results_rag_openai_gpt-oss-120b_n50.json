@@ -1,0 +1,44 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "n_images": 50,
+  "k": 5,
+  "results": {
+    "pathvqa_plip": {
+      "yes_no_acc": 0.8527918781725888,
+      "open_exact": 0.48663101604278075,
+      "open_word_recall": 0.5535268196558519,
+      "missing": 0
+    },
+    "pathvqa_clip": {
+      "yes_no_acc": 0.7817258883248731,
+      "open_exact": 0.3422459893048128,
+      "open_word_recall": 0.39664657325947644,
+      "missing": 0
+    },
+    "random": {
+      "yes_no_acc": 0.6548223350253807,
+      "open_exact": 0.20320855614973263,
+      "open_word_recall": 0.26233417120513897,
+      "missing": 0
+    },
+    "no_context": {
+      "yes_no_acc": 0.7563451776649747,
+      "open_exact": 0.0962566844919786,
+      "open_word_recall": 0.1703470961535478,
+      "missing": 0
+    },
+    "pathvqa_plip_ranked": {
+      "yes_no_acc": 0.7055837563451777,
+      "open_exact": 0.36363636363636365,
+      "open_word_recall": 0.41188769414575865,
+      "missing": 0
+    },
+    "pathvqa_plip_k1": {
+      "yes_no_acc": 0.6649746192893401,
+      "open_exact": 0.3155080213903743,
+      "open_word_recall": 0.34605734767025087,
+      "missing": 0
+    }
+  }
+}
