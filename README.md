@@ -2,7 +2,7 @@
 
 CS 594: Vector Databases, Fall 2026, UIC (Prof. A. Asudeh)
 
-**Video demo:** 
+**Video demo:** https://youtu.be/N14Llq519Xg
 
 ## 1. Team
 
