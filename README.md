@@ -27,14 +27,14 @@ The system does three things:
 2. Stores the vectors in a vector database (Qdrant) along with each image's text and metadata
 3. For a new image, retrieves the top k most similar images and gives their text to an LLM, which writes a description of the new image and answers questions about it
 
-The LLM never sees the new image. Everything it knows comes from what the vector database retrieved, so the quality of the output directly measures how useful retrieval is.
+The LLM does not directly see the new image. It uses the retrieved text, the given question, and its existing knowledge to generate answers. Comparing the results with and without retrieved text helps measure how useful retrieval is.
 
 ### Key results
 
 - **Retrieval works.** PLIP's nearest neighbor contains the right open-ended answer 36.8% of the time, about 15 times more often than a random image (2.4%).
 - **RAG depends on retrieval.** With the PLIP top 5 notes, the LLM gets 48.7% of open-ended answers exactly right, against 9.6% with no notes. All comparisons are significant (McNemar, p < 0.05).
 - **It finds the organ, not the details.** Generic questions ("what organ is this?") work well (63.6% retrieval hit at k = 5), but questions about specific findings in one image mostly fail (14.5%).
-- **Approximate search is free here.** An HNSW index is about 9 times faster than exact search with the same answer quality, as long as recall@10 stays above about 0.95.
+- **Approximate search improves speed.** HNSW is about 9 times faster than exact search while maintaining a similar answer hit@5 when recall@10 is around 0.95 or higher.
 
 ## 3. Dataset and system functionality
 
@@ -55,7 +55,7 @@ For each image, I joined all of its Q&As into one text document. That document i
 ### Assumptions and cleaning
 
 - **Train is the knowledge base, test is the "new images."** Only train images are ever retrieved. Test images play the role of images with no text, and their real Q&As are held back for scoring.
-- **Near-duplicate removal.** I computed a perceptual hash (pHash) for every image and flagged any validation/test image within Hamming distance 6 of a train image. That flagged 21 validation and 28 test images. One image also appeared in more than one split. All of these are excluded from evaluation, which leaves **830 clean test images**. Without this, retrieval would partly just find copies of the test image.
+- **Near-duplicate removal.** I computed a perceptual hash (pHash) for every image and flagged any validation/test image within Hamming distance 6 of a train image. That flagged 21 validation and 28 test images. One image also appeared in more than one split. All of these are excluded from evaluation, which leaves **830 clean test images**. This reduces the chance of retrieving copies or near-duplicates of the test images during evaluation.
 - **Images are not all microscope slides.** PathVQA mixes H&E stained slides, gross photos of whole organs, fluorescence images and textbook diagrams. This turned out to matter a lot (see Evaluation).
 
 ### What the system can do
@@ -107,7 +107,7 @@ flowchart LR
 Some design decisions worth explaining:
 
 - **Exact search in the main pipeline.** Qdrant's local mode does exact nearest-neighbor search. A Qdrant server would use HNSW instead, so I tested what that would change with FAISS (section 8.3): at this size, exact search takes about 100 microseconds per query, and a well-tuned HNSW index gives the same answer quality about 9 times faster.
-- **k = 5.** Retrieval evaluation showed most of the gain comes by k = 5, and going to 10 mostly adds noise.
+- **k = 5.** I selected k = 5 as a balance between retrieval coverage and the amount of context passed to the LLM. Although retrieval improves at k = 10, including more documents could introduce irrelevant information and increase token usage.
 - **LLM provider is configurable.** The provider and model come from `.env`, and the code uses the OpenAI client, which works with Groq, OpenAI, Gemini and Anthropic.
 - **Caching.** Groq's free tier allows 200,000 tokens per day, which I hit during the first run. Every LLM answer is cached in `data/llm_cache_<model>.jsonl`, so reruns only call the API for missing results, and the script stops cleanly when the daily limit is hit.
 
@@ -286,7 +286,7 @@ RAG, 50-image sample (open exact):
 | generic | 140 | **55.7%** | 37.1% | 18.6% | 5.7% |
 | descriptive | 47 | 27.7% | 25.5% | 25.5% | 21.3% |
 
-Almost all of the system's success comes from generic questions. For those, PLIP RAG is about 10 times better than no context. For descriptive questions, retrieval still beats random (14.5% vs 2.0%), but the absolute numbers are low, and in RAG the conditions are within a few points of each other. With only 47 descriptive questions, those RAG differences are not meaningful. The main message: **the system identifies the organ or body system well, but it cannot recover the specific findings of a particular image.**
+Almost all of the system's success comes from generic questions. For those, PLIP RAG is about 10 times better than no context. For descriptive questions, retrieval still beats random (14.5% vs 2.0%), but the absolute numbers are low, and in RAG the conditions are within a few points of each other. Since there are only 47 descriptive questions in the RAG sample, it is difficult to draw strong conclusions from these differences. The main message: **the system identifies the organ or body system well, but it cannot recover the specific findings of a particular image.**
 
 ### 8.6 A hypothesis that failed
 
@@ -316,13 +316,11 @@ The demo examples (below) suggested the LLM was ignoring the best match and goin
 
 - **Descriptive questions are not solved.** The system names the organ but rarely the specific finding (section 8.5).
 - **Small RAG evaluation.** 50 test images, because of Groq's free-tier limit of 200,000 tokens per day. The ordering of conditions is clear, but the exact percentages would move with more images.
-- **No validation split for design choices.** The variants in section 8.6 were judged on the same 50 test images. They lost, so the main result is not inflated.
 - **Leakage remains.** pHash misses crops and re-shots of the same specimen (like the stomach example), so some retrieval success comes from same-case pairs.
 - **Embeddings group by image type before content.** Gross photos match gross photos and diagrams match diagrams, often regardless of organ. The text doesn't say what kind of image it describes, so the LLM can't tell either.
-- **Metrics are string matching.** A correct answer worded differently counts as wrong, so the numbers are conservative.
+- **Metrics are based on string matching.** Correct answers written differently may be counted as incorrect, while incorrect answers containing the expected words may be counted as correct.
 - **Small index study.** 2,599 vectors on one laptop. The HNSW vs IVF ranking can change at millions of vectors.
 - **Possible pretraining overlap.** PLIP and CLIP may have seen some of these images during their own training.
-- **Duplicated demo code.** `09_demo.py` and `app.py` each contain their own copy of the embedding, search and prompt code.
 
 ## 10. AI usage
 
